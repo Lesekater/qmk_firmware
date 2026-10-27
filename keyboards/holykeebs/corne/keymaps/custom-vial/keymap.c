@@ -23,31 +23,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #define QK_C_EEPROM QK_CLEAR_EEPROM
 
-enum keycode_aliases {
-  // LEFT Short aliases for home row mods
-  HRM_A = LCTL_T(KC_A),
-  HRM_S = LALT_T(KC_S),
-  HRM_D = LGUI_T(KC_D),
-  HRM_F = LSFT_T(KC_F),
-  // LEFT Additional mod tap-hold keys.
-  //HRM_G = LCTL_T(KC_G),
-  //HRM_X = LGUI_T(KC_X),
-
-  // RIGHT Short aliases for home row mods
-  HRM_J = RSFT_T(KC_J),
-  HRM_K = RGUI_T(KC_K),
-  HRM_L = ALGR_T(KC_L),
-  HRM_Ö = RCTL_T(KC_SCLN), //Ö
-  // RIGHT Additional mod tap-hold keys.
-  //HRM_H = RCTL_T(KC_H),
-  //HRM_DOT = LT(WIN, KC_DOT),
-  //HRM_QUO = RGUI_T(KC_QUOT),
-
-  //EXT_COL = LT(EXT, KC_SCLN),
-  //NAV_SLS = LSFT_T(KC_SLSH),
-  //NAV_EQL = LT(0, KC_EQL),
-};
-
 // Layer Declarations
 enum {
     BASE   = 0,
@@ -58,6 +33,57 @@ enum {
     MUGGLE = 5,
 };
 
+bool is_alt_tab_active = false;
+
+enum keycode_aliases {
+  // LEFT Short aliases for home row mods
+  HRM_A = LCTL_T(KC_A),
+  HRM_S = LALT_T(KC_S),
+  HRM_D = LGUI_T(KC_D),
+  HRM_F = LSFT_T(KC_F),
+  // LEFT Additional mod tap-hold keys.
+  HRM_NUBS = RSFT_T(KC_NUBS), // <
+  HRM_C    = LT(NUM, KC_C), // NUM Layer
+  HRM_V    = LT(SYM, KC_V), // SYM Layer
+
+  // RIGHT Short aliases for home row mods
+  HRM_J = RSFT_T(KC_J),
+  HRM_K = RGUI_T(KC_K),
+  HRM_L = ALGR_T(KC_L),
+  HRM_Ö = RCTL_T(KC_SCLN), // Ö
+  // RIGHT Additional mod tap-hold keys.
+  HRM_M    = LT(NUM, KC_M), // NUM Layer
+  HRM_COMM = LT(SYM, KC_COMM), // SYM Layer
+
+  ALT_TAB = SAFE_RANGE,
+};
+
+layer_state_t layer_state_set_user(layer_state_t state) {
+    if (is_alt_tab_active) {
+        unregister_code(KC_LALT);
+        is_alt_tab_active = false;
+    }
+    return state;
+}
+
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+  switch (keycode){
+        case ALT_TAB: // super alt tab macro
+            if (record->event.pressed) {
+                if (!is_alt_tab_active) {
+                    is_alt_tab_active = true;
+                    register_code(KC_LALT);
+                }
+                register_code(KC_TAB);
+            } else {
+                unregister_code(KC_TAB);
+            }
+            break;
+        return false;
+     }
+  return true;
+}
+
 // Keymaps
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [BASE] = LAYOUT_split_3x6_3(
@@ -66,9 +92,9 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   //|--------+--------+--------+--------+--------+--------|                    |--------+--------+--------+--------+--------+------------|
        KC_ESC,    HRM_A,   HRM_S,   HRM_D,   HRM_F,   KC_G,                         KC_H,    HRM_J,   HRM_K,   HRM_L,  HRM_Ö, KC_QUOT,
   //|--------+--------+--------+--------+--------+--------|                    |--------+--------+--------+--------+--------+------------|
-      KC_LSFT,    KC_Z,    KC_X,    KC_C,    KC_V,    KC_B,                         KC_N,    KC_M, KC_COMM,  KC_DOT, KC_SLSH,  KC_NUHS,
+     HRM_NUBS,    KC_Z,    KC_X,    HRM_C,   HRM_V,   KC_B,                         KC_N,    HRM_M,HRM_COMM,  KC_DOT, KC_SLSH,  KC_NUHS,
   //|--------+--------+--------+--------+--------+--------+--------|  |--------+--------+--------+--------+--------+--------+------------|
-                                           TT(MOUSE) , TL_LOWR,  KC_SPC,     KC_ENT, TL_UPPR, KC_BSPC
+                                           TT(MOUSE), TL_LOWR,  KC_SPC,     KC_ENT, TL_UPPR, KC_BSPC
                                       //`--------------------------'  `--------------------------'
 
   ),
@@ -76,7 +102,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   // "lower" Layer - NUM
   [NUM] = LAYOUT_split_3x6_3(
   //,-----------------------------------------------------.                    ,-----------------------------------------------------.
-      XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,  XXXXXXX,                      XXXXXXX,    KC_7,    KC_8,    KC_9, XXXXXXX, XXXXXXX,
+       ALT_TAB, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                      XXXXXXX,    KC_7,    KC_8,    KC_9, XXXXXXX, XXXXXXX,
   //|--------+--------+--------+--------+--------+--------|                    |--------+--------+--------+--------+--------+--------|
        KC_ESC,   HRM_A,   HRM_S,   HRM_D,   HRM_F,     KC_G,                         KC_H,    KC_4,    KC_5,    KC_6,   HRM_Ö, KC_QUOT,
   //|--------+--------+--------+--------+--------+--------|                    |--------+--------+--------+--------+--------+--------|
@@ -93,7 +119,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   //|--------+--------+--------+--------+--------+---------------|             |---------            +--------+--------+--------+--------+---------------|
       _______, ALGR(KC_1), ALGR(KC_2), ALGR(KC_3), ALGR(KC_4), ALGR(KC_5),     ALGR(KC_6), ALGR(KC_7), ALGR(KC_8), ALGR(KC_9), ALGR(KC_0), ALGR(KC_MINS),   // AltGR + 1-ß
   //|--------+--------+--------+--------+--------+--------|                    |---------+--------    +--------+--------+--------+---------------|
-      XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       XXXXXXX,    XXXXXXX,    XXXXXXX,     KC_EQL,    KC_RBRC,       KC_NUHS,   // ` ~ #
+      XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,                       XXXXXXX,    XXXXXXX,    XXXXXXX,     LSFT(KC_EQL),    KC_RBRC,       KC_NUHS,   // ` + #
   //|--------+--------+--------+--------+--------+--------+--------|  |--------+---------+--------+--------+--------+--------+---------------|
                                           KC_LGUI, _______,  KC_SPC,     KC_ENT, _______, KC_RALT
                                       //`--------------------------'  `--------------------------'
@@ -133,7 +159,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   //|--------+--------+--------+--------+--------+--------|                    |--------+--------+--------+--------+--------+------------|
       KC_LSFT,    KC_Z,    KC_X,    KC_C,    KC_V,    KC_B,                         KC_N,    KC_M, KC_COMM,  KC_DOT, KC_SLSH,  KC_NUHS,
   //|--------+--------+--------+--------+--------+--------+--------|  |--------+--------+--------+--------+--------+--------+------------|
-                                           TT(MOUSE) , TL_LOWR,  KC_SPC,     KC_ENT, TL_UPPR, KC_BSPC
+                                           TT(MOUSE) , _______,  KC_SPC,     KC_ENT, _______, KC_BSPC
                                       //`--------------------------'  `--------------------------'
   ),
 };
